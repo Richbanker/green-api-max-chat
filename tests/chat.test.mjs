@@ -261,3 +261,48 @@ test("a late response after logout is neither processed nor acknowledged", async
   assert.equal(handled, false);
   assert.equal(deleted, false);
 });
+
+test("late incoming messages are sorted with sent messages without mutating earlier state", () => {
+  const incoming = parseIncoming(body);
+  const original = chatReducer([], { type: "incoming", incoming });
+  const sent = {
+    id: "sent-2",
+    text: "Ответ",
+    timestamp: incoming.message.timestamp + 2000,
+    direction: "outgoing",
+  };
+  const withSent = chatReducer(original, {
+    type: "sent",
+    chatId: incoming.chatId,
+    message: sent,
+  });
+  const earlier = parseIncoming({
+    ...body,
+    idMessage: "message-earlier",
+    timestamp: body.timestamp - 1,
+  });
+  const result = chatReducer(withSent, { type: "incoming", incoming: earlier });
+  assert.deepEqual(result[0].messages.map((message) => message.id), [
+    "message-earlier",
+    "message-1",
+    "sent-2",
+  ]);
+  assert.deepEqual(original[0].messages, [incoming.message]);
+  assert.deepEqual(withSent[0].messages, [incoming.message, sent]);
+});
+
+test("messages are isolated by chat, even when notification IDs match", () => {
+  const incoming = parseIncoming(body);
+  const other = parseIncoming({
+    ...body,
+    senderData: { ...body.senderData, chatId: "20000000" },
+  });
+  const original = chatReducer([], { type: "incoming", incoming });
+  const result = chatReducer(original, { type: "incoming", incoming: other });
+  assert.equal(result.length, 2);
+  assert.strictEqual(result[0], original[0]);
+  assert.deepEqual(result[0].messages, [incoming.message]);
+  assert.deepEqual(result[1].messages, [other.message]);
+  const repeated = chatReducer(result, { type: "incoming", incoming: other });
+  assert.deepEqual(repeated, result);
+});
