@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import type { Chat } from "../types.ts";
 import { MAX_MESSAGE_LENGTH } from "../validation.ts";
@@ -34,6 +34,8 @@ export function MessagePane({
   onSend,
   onBack,
 }: Props) {
+  const limitId = useId();
+  const exceedsLimit = draft.length > MAX_MESSAGE_LENGTH;
   const bottom = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -134,6 +136,8 @@ export function MessagePane({
           <textarea
             ref={textarea}
             aria-label="Сообщение"
+            aria-describedby={limitId}
+            aria-invalid={exceedsLimit}
             placeholder="Напишите сообщение…"
             rows={2}
             value={draft}
@@ -153,9 +157,11 @@ export function MessagePane({
         <div className="composer-hint">
           <span>Enter — отправить · Shift + Enter — новая строка</span>
           <span
-            className={draft.length > MAX_MESSAGE_LENGTH ? "over-limit" : ""}
+            id={limitId}
+            className={exceedsLimit ? "over-limit" : ""}
           >
             {draft.length} / {MAX_MESSAGE_LENGTH}
+            {exceedsLimit && " — превышен лимит символов"}
           </span>
         </div>
       </form>
