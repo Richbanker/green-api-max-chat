@@ -33,6 +33,9 @@ test("retry delay is capped and resets after successful polling", async () => {
 
 test("malformed notification stops polling without acknowledging the receipt", async () => {
   const statuses = [];
+  let acknowledged = false;
+  let delivered = false;
+  let retried = false;
   const controller = new AbortController();
   await runInbox(
     {
@@ -40,13 +43,17 @@ test("malformed notification stops polling without acknowledging the receipt", a
         return { receiptId: 1, body: { typeWebhook: "incomingMessageReceived" } };
       },
       async deleteNotification() {
-        assert.fail("Malformed notification must not be acknowledged");
+        acknowledged = true;
+        controller.abort();
       },
     },
     controller.signal,
-    () => assert.fail("Malformed notification must not be delivered"),
+    () => { delivered = true; },
     (status) => statuses.push(status.state),
-    async () => assert.fail("Non-retryable parse failure must not retry"),
+    async () => { retried = true; controller.abort(); },
   );
+  assert.equal(acknowledged, false);
+  assert.equal(delivered, false);
+  assert.equal(retried, false);
   assert.deepEqual(statuses, ["stopped"]);
 });
