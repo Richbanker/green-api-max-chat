@@ -38,7 +38,11 @@ export function parseIncoming(
   const phone = sender.senderPhoneNumber
     ? String(sender.senderPhoneNumber)
     : undefined;
-  const name = sender.senderContactName || sender.senderName || sender.chatName;
+  const name = [
+    sender.senderContactName,
+    sender.senderName,
+    sender.chatName,
+  ].find((candidate) => typeof candidate === "string" && candidate.trim());
   return {
     chatId: sender.chatId,
     name:
