@@ -163,7 +163,11 @@ export function ChatWorkspace({
               autoComplete="off"
               placeholder="Номер телефона с кодом страны"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              aria-describedby={chatError ? "recipient-error" : undefined}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                setChatError("");
+              }}
               disabled={creating}
               required
             />
@@ -177,7 +181,7 @@ export function ChatWorkspace({
             </button>
           </div>
           {chatError && (
-            <p className="error" role="alert">
+            <p id="recipient-error" className="error" role="alert">
               {chatError}
             </p>
           )}
