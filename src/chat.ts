@@ -108,6 +108,9 @@ export function chatReducer(chats: Chat[], action: ChatAction): Chat[] {
     return {
       ...chat,
       name: action.type === "incoming" ? action.incoming.name : chat.name,
+      ...(action.type === "incoming" && !chat.phone && action.incoming.phone
+        ? { phone: action.incoming.phone }
+        : {}),
       messages: [...chat.messages, message].sort(
         (a, b) => a.timestamp - b.timestamp,
       ),
