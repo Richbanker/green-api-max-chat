@@ -22,6 +22,7 @@ const timeFormat = new Intl.DateTimeFormat("ru", {
 const dateFormat = new Intl.DateTimeFormat("ru", {
   day: "numeric",
   month: "long",
+  year: "numeric",
 });
 
 export function MessagePane({
