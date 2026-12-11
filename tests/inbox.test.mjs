@@ -58,7 +58,6 @@ test("malformed notification stops polling without acknowledging the receipt", a
   assert.deepEqual(statuses, ["stopped"]);
 });
 
-
 test("wait rejects a signal that was already aborted", async () => {
   const controller = new AbortController();
   const reason = new Error("cancelled");
@@ -76,6 +75,7 @@ test("wait rejects promptly when an active delay is aborted", async () => {
 
 test("inbox ignores a response received after cancellation", async () => {
   const controller = new AbortController();
+  const sideEffects = [];
   await runInbox(
     {
       async receiveNotification() {
@@ -83,12 +83,13 @@ test("inbox ignores a response received after cancellation", async () => {
         return { receiptId: 1, body: {} };
       },
       async deleteNotification() {
-        assert.fail("Cancelled polling must not acknowledge a receipt");
+        sideEffects.push("acknowledge");
       },
     },
     controller.signal,
-    () => assert.fail("Cancelled polling must not deliver messages"),
-    () => assert.fail("Cancelled polling must not publish status"),
-    async () => assert.fail("Cancelled polling must not schedule another delay"),
+    () => sideEffects.push("message"),
+    () => sideEffects.push("status"),
+    async () => { sideEffects.push("delay"); },
   );
+  assert.deepEqual(sideEffects, []);
 });
