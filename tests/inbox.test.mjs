@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../src/api.ts";
-import { runInbox } from "../src/inbox.ts";
+import { runInbox, wait } from "../src/inbox.ts";
 
 test("retry delay is capped and resets after successful polling", async () => {
   const controller = new AbortController();
@@ -56,4 +56,39 @@ test("malformed notification stops polling without acknowledging the receipt", a
   assert.equal(delivered, false);
   assert.equal(retried, false);
   assert.deepEqual(statuses, ["stopped"]);
+});
+
+
+test("wait rejects a signal that was already aborted", async () => {
+  const controller = new AbortController();
+  const reason = new Error("cancelled");
+  controller.abort(reason);
+  await assert.rejects(wait(100, controller.signal), (error) => error === reason);
+});
+
+test("wait rejects promptly when an active delay is aborted", async () => {
+  const controller = new AbortController();
+  const reason = new Error("cancelled");
+  const pending = wait(100, controller.signal);
+  controller.abort(reason);
+  await assert.rejects(pending, (error) => error === reason);
+});
+
+test("inbox ignores a response received after cancellation", async () => {
+  const controller = new AbortController();
+  await runInbox(
+    {
+      async receiveNotification() {
+        controller.abort();
+        return { receiptId: 1, body: {} };
+      },
+      async deleteNotification() {
+        assert.fail("Cancelled polling must not acknowledge a receipt");
+      },
+    },
+    controller.signal,
+    () => assert.fail("Cancelled polling must not deliver messages"),
+    () => assert.fail("Cancelled polling must not publish status"),
+    async () => assert.fail("Cancelled polling must not schedule another delay"),
+  );
 });
