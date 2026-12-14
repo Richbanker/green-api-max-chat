@@ -9,7 +9,7 @@ const notification = {
   senderData: { chatId: "10000000", chatType: "user" },
   messageData: {
     typeMessage: "textMessage",
-    textMessageData: { text: "Test" },
+    textMessageData: { textMessage: "Test" },
   },
 };
 
